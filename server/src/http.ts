@@ -56,7 +56,7 @@ import { INSTRUCTIONS, registerTools, SERVER_INFO } from "./mcp.js";
 import { isSafetyTurn, memoryTag, noteFrom, notesForMuse, saveNote } from "./memory.js";
 import { checkPage, checkPhoto, checkRead, lookAtPhoto } from "./photo-check.js";
 import { buildPulse, pulseLog } from "./pulse.js";
-import { readReceipt, saveReceipt, warrantyStatus } from "./receipt.js";
+import { readReceipt, saveReceipt, warrantyStatus, withPurchaseDate } from "./receipt.js";
 import {
   pushReport,
   REPORT_DAILY_LIMIT,
@@ -1086,11 +1086,16 @@ export function receiptHandler(
         found: true,
         saved: !!saved.receipt,
         receipt: saved.receipt,
-        warranty: warrantyStatus({
-          purchased_on: read.purchased_on ?? null,
-          warranty_months: read.warranty_months ?? null,
-          warranty_ends_on: read.warranty_ends_on ?? null,
-        }),
+        warranty: warrantyStatus(
+          withPurchaseDate(
+            {
+              purchased_on: read.purchased_on ?? null,
+              warranty_months: read.warranty_months ?? null,
+              warranty_ends_on: read.warranty_ends_on ?? null,
+            },
+            item.purchased_on,
+          ),
+        ),
         ...(saved.note ? { note: saved.note } : {}),
         ...(doubtful.length ? { doubtful } : {}),
         ...(reread?.boxes ? { boxes: reread.boxes } : {}),

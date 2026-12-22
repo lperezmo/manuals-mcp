@@ -2,7 +2,7 @@ import type { Db } from "./db.js";
 import type { Env } from "./env.js";
 import { addDays, daysBetween, describeInterval, today } from "./lib/schedule.js";
 import { quotedNotes, type RecentNote, recentNotes } from "./memory.js";
-import { latestReceipts, warrantyStatus } from "./receipt.js";
+import { latestReceipts, warrantyStatus, withPurchaseDate } from "./receipt.js";
 
 // Household Pulse (issue #19): of everything coming up, the few things worth
 // interrupting someone for today. The home page and the `pulse` tool ask on
@@ -149,7 +149,7 @@ export async function gatherEvents(
       .limit(MAX_TASKS),
     db
       .from("items")
-      .select("id, nickname, kind, category, icon, tint")
+      .select("id, nickname, kind, category, icon, tint, purchased_on")
       .is("archived_at", null)
       .limit(500),
     // The site counts a snooze from the UTC date, whatever the home's time zone.
@@ -183,13 +183,19 @@ export async function gatherEvents(
     });
   }
 
-  const things = (items.data ?? []) as PulseItem[];
+  const things = (items.data ?? []) as (PulseItem & { purchased_on?: string | null })[];
   const receipts = await latestReceipts(
     db,
     things.map((i) => i.id),
   );
   const ending = things
-    .map((item) => ({ item, w: warrantyStatus(receipts?.get(item.id) ?? null, now) }))
+    .map((item) => {
+      const r = receipts?.get(item.id);
+      return {
+        item,
+        w: warrantyStatus(r ? withPurchaseDate(r, item.purchased_on ?? null) : null, now),
+      };
+    })
     .filter((x) => x.w.status === "ending_soon" && x.w.ends_on && x.w.days_left !== null)
     .sort((a, b) => (a.w.days_left ?? 0) - (b.w.days_left ?? 0))
     .slice(0, MAX_WARRANTIES);

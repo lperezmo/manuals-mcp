@@ -7,7 +7,7 @@ import { findLine, LINE_PAGES, type LineFinding } from "../finder/find-line.js";
 import { type GuideRow, guideName, primaryManual } from "../finder/guides.js";
 import { PAGE_KIND_KEYS, type PageKind, pageStrip } from "../finder/page-kinds.js";
 import { describeInterval, relativeDay } from "../lib/schedule.js";
-import { latestReceipts, warrantyStatus } from "../receipt.js";
+import { latestReceipts, warrantyStatus, withPurchaseDate } from "../receipt.js";
 import { findItem, guarded, itemLabel, reply, session } from "./context.js";
 
 const FACT_COLUMNS = "id, item_id, manual_id, kind, label, value, source_page, source, status";
@@ -251,7 +251,9 @@ export function register(server: McpServer, env: Env) {
           out.item = {
             id: target.id,
             name: itemLabel(target),
-            ...(receipt ? { warranty: warrantyStatus(receipt).summary } : {}),
+            ...(receipt
+              ? { warranty: warrantyStatus(withPurchaseDate(receipt, target.purchased_on)).summary }
+              : {}),
           };
           if (facts.data?.length)
             out.facts = facts.data.map(({ manual_id, ...f }) => ({

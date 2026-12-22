@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { Env } from "../env.js";
-import { latestReceipts, warrantyStatus } from "../receipt.js";
+import { latestReceipts, warrantyStatus, withPurchaseDate } from "../receipt.js";
 import { findItem, guarded, itemLabel, reply, session } from "./context.js";
 
 // Whether a thing is still under warranty, from the receipt or warranty card
@@ -27,7 +27,8 @@ export function register(server: McpServer, env: Env) {
         const { db } = await session(env, ctx);
         const item = await findItem(db, ref);
         const receipts = await latestReceipts(db, [item.id]);
-        const receipt = receipts?.get(item.id) ?? null;
+        const newest = receipts?.get(item.id);
+        const receipt = newest ? withPurchaseDate(newest, item.purchased_on) : null;
         const warranty = warrantyStatus(
           receipt ??
             (item.purchased_on

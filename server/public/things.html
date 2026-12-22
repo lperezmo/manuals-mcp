@@ -1896,11 +1896,12 @@
       }
 
       function warrantySection(item, r, ready) {
-        const ends = warrantyEnds(r);
+        // Without a date of its own, a warranty card counts from the thing's purchase date.
+        const bought = r?.purchased_on ?? item.purchased_on;
+        const ends = warrantyEnds(r && { ...r, purchased_on: bought });
         const left = ends ? daysBetween(today(), ends) : null;
         const chip =
           left === null ? "" : left < 0 ? '<span class="chip strong">Ended</span>' : left <= ENDING_SOON_DAYS ? '<span class="chip gold strong">Ends soon</span>' : '<span class="chip teal strong">Under warranty</span>';
-        const bought = r?.purchased_on ?? item.purchased_on;
         const lines = [];
         const where = [bought && longDate(bought), r?.store && `at ${r.store}`, r?.price != null && `for ${money(r.price, r.currency)}`].filter(Boolean);
         if (where.length) lines.push(`<strong>Bought ${esc(where.join(" "))}</strong>`);
@@ -1909,11 +1910,12 @@
           lines.push(
             `Covered until ${esc(longDate(ends))}${r.warranty_months && !r.warranty_ends_on ? ` (${howLong(r.warranty_months)})` : ""}, ${left} day${left === 1 ? "" : "s"} left. If it breaks, contact the maker or store with the receipt before paying for a repair.`,
           );
+        else if (r?.warranty_months) lines.push(`The warranty is ${howLong(r.warranty_months)} long. Add the purchase date to see when it ends.`);
         else if (r) lines.push("The warranty length isn't saved yet. Add it from the card, or check the manual's warranty page.");
         if (r?.warranty_note) lines.push(`<span class="muted">${esc(r.warranty_note)}</span>`);
         const v = (x) => esc(x ?? "");
         const title = ends ? (left < 0 ? "Warranty ended" : `Covered until ${longDate(ends)}`) : bought ? `Bought ${longDate(bought)}` : "Warranty";
-        const sub = ends ? (left < 0 ? longDate(ends) : `${left} day${left === 1 ? "" : "s"} left`) : r ? "Warranty length not saved yet" : "Add the receipt to see how long it's covered";
+        const sub = ends ? (left < 0 ? longDate(ends) : `${left} day${left === 1 ? "" : "s"} left`) : r?.warranty_months ? "Purchase date not saved yet" : r ? "Warranty length not saved yet" : "Add the receipt to see how long it's covered";
         return `<details class="ref-fold" id="warranty">
             <summary class="ref-row"><span class="ref-icon gold" aria-hidden="true">${ic("receipt_long")}</span>
               <span class="ref-text"><strong id="warranty-h">${esc(title)}</strong><span class="small muted">${esc(sub)}</span></span>${chip}<span class="ref-chev" aria-hidden="true">${ic("expand_more")}</span></summary>

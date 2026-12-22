@@ -137,7 +137,11 @@ export function warrantyStatus(r: WarrantyInput | null, on: string = today()): W
       days_left: null,
       summary: r?.purchased_on
         ? `Bought ${r.purchased_on}; the warranty length isn't saved, so check the warranty card or the manual's warranty page.`
-        : "No receipt or warranty card is saved for it.",
+        : r?.warranty_months
+          ? `The warranty is ${r.warranty_months} month${r.warranty_months === 1 ? "" : "s"} long, but the purchase date isn't saved, so check the receipt.`
+          : r
+            ? "Neither the purchase date nor the warranty length is saved for it, so check the receipt or warranty card."
+            : "No receipt or warranty card is saved for it.",
     };
   }
   const left = daysBetween(on, ends);
@@ -155,6 +159,14 @@ export function warrantyStatus(r: WarrantyInput | null, on: string = today()): W
     days_left: left,
     summary: `Likely still under warranty until ${ends} (${left} day${left === 1 ? "" : "s"} left). Before paying for a repair, contact the maker or store with the receipt.`,
   };
+}
+
+/**
+ * A receipt or card without a purchase date uses the one saved on the thing: a receipt's date is
+ * kept there too, so a warranty card snapped after it still gets an end date.
+ */
+export function withPurchaseDate<T extends WarrantyInput>(r: T, purchasedOn: string | null): T {
+  return r.purchased_on ? r : { ...r, purchased_on: purchasedOn };
 }
 
 /** The newest receipt for each of these items. Null when receipts aren't set up (migration not applied). */

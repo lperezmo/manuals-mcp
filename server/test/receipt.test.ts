@@ -46,6 +46,12 @@ describe("warranty math", () => {
     expect(warrantyStatus(null, on).summary).toContain("No receipt");
   });
 
+  test("a card without a purchase date is not reported as nothing saved", () => {
+    const card = { purchased_on: null, warranty_months: 12, warranty_ends_on: null };
+    expect(warrantyStatus(card).summary).toContain("12 months long");
+    expect(warrantyStatus({ ...card, warranty_months: null }).summary).not.toContain("No receipt");
+  });
+
   test("a sloppy read keeps what it can", () => {
     const read = receiptSchema.parse({
       found: true,
@@ -79,7 +85,9 @@ const MUSE_RECEIPT = {
   ],
 };
 
-function fakeSupabase(opts: { receiptsTable?: boolean; photosToday?: number } = {}) {
+function fakeSupabase(
+  opts: { receiptsTable?: boolean; photosToday?: number; purchasedOn?: string } = {},
+) {
   const calls: { method: string; path: string; body?: any }[] = [];
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input);
@@ -96,7 +104,7 @@ function fakeSupabase(opts: { receiptsTable?: boolean; photosToday?: number } = 
     }
     if (path.endsWith("/items")) {
       if (method === "PATCH") return new Response(null, { status: 204 });
-      return Response.json(ITEM);
+      return Response.json({ ...ITEM, purchased_on: opts.purchasedOn ?? null });
     }
     if (path.includes("/storage/v1/object/receipts")) {
       if (opts.receiptsTable === false)
@@ -159,6 +167,22 @@ describe("/api/receipt", () => {
     expect(patch?.body).toEqual({ purchased_on: "2026-06-01" });
     const logged = calls.find((c) => c.method === "POST" && c.path.endsWith("/model_runs"));
     expect(logged?.body).toMatchObject({ kind: "snap", ok: true, item_id: ITEM.id });
+  });
+
+  test("a warranty card after the receipt gets its end date from both", async () => {
+    const { verify, mint } = await testAuth();
+    fakeSupabase({ purchasedOn: "2026-06-01" });
+    const card = {
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({ found: true, kind: "warranty_card", warranty_months: 24 }),
+          },
+        },
+      ],
+    };
+    const res = await receiptHandler(env, verify, muse(card))(snap(await mint()));
+    expect((await res.json()).warranty).toMatchObject({ ends_on: "2028-06-01" });
   });
 
   test("before the database update it still answers and keeps the purchase date", async () => {
@@ -242,5 +266,29 @@ describe("warranty_status", () => {
     expect(out.summary).toContain("Likely still under warranty");
     expect(out.data.warranty.status).toBe("covered");
     expect(out.data.receipt).toMatchObject({ store: "Appliance Barn", photo_saved: true });
+  });
+
+  test("a warranty card without a date counts from the thing's purchase date", async () => {
+    const { verify, mint } = await testAuth();
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const path = new URL(String(input instanceof Request ? input.url : input)).pathname;
+      if (path.endsWith("/rpc/ensure_household")) return Response.json(HOUSEHOLD);
+      if (path.endsWith("/items"))
+        return Response.json([{ ...ITEM, nickname: "Washer", purchased_on: "2026-06-01" }]);
+      if (path.endsWith("/receipts"))
+        return Response.json([{ item_id: ITEM.id, kind: "warranty_card", warranty_months: 24 }]);
+      return new Response("unexpected", { status: 500 });
+    }) as typeof fetch;
+    const res = await toolHandler(
+      env,
+      verify,
+    )(
+      new Request("https://manuals.example.com/api/tool", {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${await mint()}` },
+        body: JSON.stringify({ name: "warranty_status", args: { item: "washer" } }),
+      }),
+    );
+    expect((await res.json()).data.warranty.ends_on).toBe("2028-06-01");
   });
 });
