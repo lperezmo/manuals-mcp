@@ -74,8 +74,9 @@ export function checkSeat(modes: SeatModeRow[], child: ChildFacts, today: string
   }
   const closest = used.sort((a, b) => b.used - a.used)[0] ?? null;
 
-  const newest = [child.weightKg?.on, child.heightCm?.on].filter(Boolean).sort().pop();
-  const stale = !newest || daysBetween(newest, today) > 60;
+  // Each one counts on its own: a new weight says nothing about an old or missing height.
+  const old = (r: Reading | null) => !r || daysBetween(r.on, today) > 60;
+  const stale = old(child.weightKg) || old(child.heightCm);
   const remeasure = addDays(today, closest && closest.used >= CLOSE ? 30 : 90);
 
   const caveats = [
@@ -84,7 +85,7 @@ export function checkSeat(modes: SeatModeRow[], child: ChildFacts, today: string
   ];
   if (stale) {
     caveats.unshift(
-      "The latest measurement is over two months old (or missing); measure again before relying on this.",
+      "The latest weight or height is over two months old (or missing); measure again before relying on this.",
     );
   }
 

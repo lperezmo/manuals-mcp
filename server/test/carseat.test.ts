@@ -39,6 +39,27 @@ const seat = [
 ];
 
 describe("car seat check", () => {
+  test("a fresh weight does not hide an old or missing height, nor the other way round", () => {
+    const fresh = { value: 11, on: TODAY };
+    const old = { value: 82, on: addDays(TODAY, -450) };
+    const check = (weightKg: typeof fresh | null, heightCm: typeof fresh | null) =>
+      checkSeat(seat, { birthDate: addDays(TODAY, -608), weightKg, heightCm }, TODAY);
+    for (const [w, h] of [
+      [fresh, old],
+      [fresh, null],
+      [
+        { value: 11, on: old.on },
+        { value: 82, on: TODAY },
+      ],
+      [null, { value: 82, on: TODAY }],
+    ] as const) {
+      const result = check(w, h);
+      expect(result.stale_measurements).toBe(true);
+      expect(result.caveats.join(" ")).toContain("over two months old (or missing)");
+    }
+    expect(check(fresh, { value: 82, on: TODAY }).stale_measurements).toBe(false);
+  });
+
   test("a 20-month-old fits rear-facing, with room left and a re-measure date", () => {
     const result = checkSeat(
       seat,

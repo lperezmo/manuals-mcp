@@ -609,7 +609,7 @@
         for (const b of main.querySelectorAll("[data-done]")) {
           b.addEventListener("click", async () => {
             b.disabled = true;
-            const { error } = await (await db()).rpc("log_task_done", { p_task: b.dataset.done });
+            const { error } = await (await db()).rpc("log_task_done", { p_task: b.dataset.done, p_done_on: today() });
             if (error) {
               b.disabled = false;
               return toast(error.message);
@@ -857,7 +857,7 @@
         const done = e.target.closest("[data-task-done]");
         if (done) {
           done.disabled = true;
-          const { error } = await (await db()).rpc("log_task_done", { p_task: done.dataset.taskDone });
+          const { error } = await (await db()).rpc("log_task_done", { p_task: done.dataset.taskDone, p_done_on: today() });
           if (error) {
             done.disabled = false;
             return toast(error.message);
@@ -886,7 +886,7 @@
         for (const b of body.querySelectorAll("[data-pulse-done]")) {
           b.addEventListener("click", async () => {
             b.disabled = true;
-            const { error } = await (await db()).rpc("log_task_done", { p_task: b.dataset.pulseDone });
+            const { error } = await (await db()).rpc("log_task_done", { p_task: b.dataset.pulseDone, p_done_on: today() });
             if (error) {
               b.disabled = false;
               return toast(error.message);
@@ -899,7 +899,7 @@
           b.addEventListener("click", async () => {
             b.disabled = true;
             const days = Number(b.dataset.days) || 7;
-            // The server compares `until` with its own UTC date, so count from
+            // The server compares `until` with the UTC date, so count from
             // UTC here too: from a local date, a one-day snooze in a US evening
             // (already tomorrow in UTC) would end the moment it was saved.
             const utcToday = new Date().toISOString().slice(0, 10);

@@ -112,7 +112,7 @@ export function register(server: McpServer, env: Env) {
 
         const room = result.modes.find((m) => m.fit === "fits")?.room_left ?? [];
         const summary = result.current_mode
-          ? `${child.nickname} fits ${itemLabel(item)} ${result.current_mode}${room.length ? `, with ${room.join(" and ")} left` : ""}. Measure again by ${result.remeasure_by}.`
+          ? `${child.nickname} fits ${itemLabel(item)} ${result.current_mode}${room.length ? `, with ${room.join(" and ")} left` : ""}. ${result.stale_measurements ? "But the latest weight or height is over two months old or missing, so measure again before relying on this" : `Measure again by ${result.remeasure_by}`}.`
           : `${child.nickname}'s latest numbers don't fit any saved mode of ${itemLabel(item)}; check the manual and the measurements.`;
         return reply(summary, {
           seat: itemLabel(item),
