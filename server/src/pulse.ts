@@ -152,7 +152,8 @@ export async function gatherEvents(
       .select("id, nickname, kind, category, icon, tint")
       .is("archived_at", null)
       .limit(500),
-    db.from("pulse_snoozes").select("event_key").gt("until", now),
+    // The site counts a snooze from the UTC date, whatever the home's time zone.
+    db.from("pulse_snoozes").select("event_key").gt("until", new Date().toISOString().slice(0, 10)),
   ]);
   if (tasks.error) throw new Error(tasks.error.message);
   if (items.error) throw new Error(items.error.message);

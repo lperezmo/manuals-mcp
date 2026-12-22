@@ -1,6 +1,6 @@
 import type { Db } from "./db.js";
 import type { Env } from "./env.js";
-import { describeInterval, relativeDay } from "./lib/schedule.js";
+import { describeInterval, relativeDay, today } from "./lib/schedule.js";
 import { MIN_CONFIDENCE, ROUTES, type Route, type RouteDecision } from "./router.js";
 
 // The fast lane: Jev answers the easy questions before Muse is asked.
@@ -257,10 +257,6 @@ export function answerFrom(row: SnapshotRow, item: SnapshotItem, now: string = t
   const value = row.value.trim().replace(/[.\s]+$/, "");
   if (row.kind === "error_code") return `${row.label} on the ${item.nickname}: ${value}.${page}`;
   return `${item.nickname}, ${row.label}: ${value}.${page}`;
-}
-
-function today(): string {
-  return new Date().toISOString().slice(0, 10);
 }
 
 export interface FastPick {

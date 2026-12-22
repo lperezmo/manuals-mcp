@@ -784,7 +784,7 @@
             .catch(() => toast("Couldn't copy here."));
         });
         const markDone = async (taskId) => {
-          const { error: e } = await supa.rpc("log_task_done", { p_task: taskId });
+          const { error: e } = await supa.rpc("log_task_done", { p_task: taskId, p_done_on: today() });
           if (e) return toast(e.message);
           toast("Done. The next one is scheduled.");
           detail(id);

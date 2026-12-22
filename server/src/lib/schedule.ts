@@ -23,7 +23,22 @@ export function describeInterval(unit: IntervalUnit, value: number | null): stri
   }
 }
 
-export function today(now: Date = new Date()): string {
+/** Today's date in the home's time zone (HOME_TIME_ZONE, such as America/Los_Angeles), else in UTC. */
+export function today(now: Date = new Date(), zone = process.env.HOME_TIME_ZONE): string {
+  if (zone) {
+    try {
+      const parts = new Intl.DateTimeFormat("en-US", {
+        timeZone: zone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }).formatToParts(now);
+      const part = (type: string) => parts.find((p) => p.type === type)?.value;
+      return `${part("year")}-${part("month")}-${part("day")}`;
+    } catch {
+      console.error(`HOME_TIME_ZONE is not a known time zone: ${zone}. Using UTC.`);
+    }
+  }
   return now.toISOString().slice(0, 10);
 }
 
