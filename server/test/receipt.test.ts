@@ -289,6 +289,8 @@ describe("warranty_status", () => {
         body: JSON.stringify({ name: "warranty_status", args: { item: "washer" } }),
       }),
     );
-    expect((await res.json()).data.warranty.ends_on).toBe("2028-06-01");
+    const { warranty } = (await res.json()).data;
+    expect(warranty.ends_on).toBe("2028-06-01");
+    expect(warranty.summary).toContain("counts from 2026-06-01");
   });
 });

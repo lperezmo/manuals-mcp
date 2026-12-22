@@ -8,6 +8,7 @@ import {
   buildPulse,
   choose,
   FLOOR,
+  gatherEvents,
   type PulseEvent,
   pulseSummary,
   resetPulseCache,
@@ -334,5 +335,25 @@ describe("pulse summary for the tool", () => {
     expect(pulseSummary({ cards: [], considered: 3, snoozed: 0, jev: null })).toContain(
       "Nothing needs attention today",
     );
+  });
+});
+
+describe("gathering events", () => {
+  test("a card without a date counts from the thing's, and snoozes compare with the UTC date", async () => {
+    const asked: string[] = [];
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input instanceof Request ? input.url : input);
+      asked.push(url);
+      if (url.includes("/rest/v1/items"))
+        return Response.json([{ ...ESPRESSO, purchased_on: "2025-01-15" }]);
+      if (url.includes("/rest/v1/receipts"))
+        return Response.json([{ item_id: ESPRESSO.id, warranty_months: 12 }]);
+      return Response.json([]);
+    }) as typeof fetch;
+    const { userDb } = await import("../src/db.js");
+    const { events } = await gatherEvents(userDb(env, "token"), "2026-01-01");
+    expect(events.map((e) => e.key)).toEqual([`warranty:${ESPRESSO.id}:2026-01-15`]);
+    const utc = new Date().toISOString().slice(0, 10);
+    expect(asked.find((u) => u.includes("pulse_snoozes"))).toContain(`until=gt.${utc}`);
   });
 });

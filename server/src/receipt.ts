@@ -119,7 +119,10 @@ export interface Warranty {
   summary: string;
 }
 
-type WarrantyInput = Pick<ReceiptRow, "purchased_on" | "warranty_months" | "warranty_ends_on">;
+type WarrantyInput = Pick<ReceiptRow, "purchased_on" | "warranty_months" | "warranty_ends_on"> & {
+  /** The purchase date is the thing's own, not the receipt's: see withPurchaseDate. */
+  date_from_item?: boolean;
+};
 
 /** When the warranty ends: the printed date, or the purchase date plus its length. */
 export function warrantyEnds(r: WarrantyInput): string | null {
@@ -145,28 +148,35 @@ export function warrantyStatus(r: WarrantyInput | null, on: string = today()): W
     };
   }
   const left = daysBetween(on, ends);
+  const counted =
+    r.date_from_item && !r.warranty_ends_on
+      ? ` That counts from ${r.purchased_on}, the purchase date saved for the thing, so check that date is right.`
+      : "";
   if (left < 0) {
     return {
       status: "ended",
       ends_on: ends,
       days_left: left,
-      summary: `The warranty ended ${ends}, so a repair likely isn't covered.`,
+      summary: `The warranty ended ${ends}, so a repair likely isn't covered.${counted}`,
     };
   }
   return {
     status: left <= ENDING_SOON_DAYS ? "ending_soon" : "covered",
     ends_on: ends,
     days_left: left,
-    summary: `Likely still under warranty until ${ends} (${left} day${left === 1 ? "" : "s"} left). Before paying for a repair, contact the maker or store with the receipt.`,
+    summary: `Likely still under warranty until ${ends} (${left} day${left === 1 ? "" : "s"} left). Before paying for a repair, contact the maker or store with the receipt.${counted}`,
   };
 }
 
 /**
- * A receipt or card without a purchase date uses the one saved on the thing: a receipt's date is
- * kept there too, so a warranty card snapped after it still gets an end date.
+ * A receipt or card without a purchase date uses the one saved on the thing, so a warranty card
+ * snapped after the receipt still gets an end date. That date can be an older unit's, so the
+ * summary says where it comes from.
  */
 export function withPurchaseDate<T extends WarrantyInput>(r: T, purchasedOn: string | null): T {
-  return r.purchased_on ? r : { ...r, purchased_on: purchasedOn };
+  return r.purchased_on || !purchasedOn
+    ? r
+    : { ...r, purchased_on: purchasedOn, date_from_item: true };
 }
 
 /** The newest receipt for each of these items. Null when receipts aren't set up (migration not applied). */

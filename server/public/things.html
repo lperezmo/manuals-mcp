@@ -1912,6 +1912,7 @@
           );
         else if (r?.warranty_months) lines.push(`The warranty is ${howLong(r.warranty_months)} long. Add the purchase date to see when it ends.`);
         else if (r) lines.push("The warranty length isn't saved yet. Add it from the card, or check the manual's warranty page.");
+        if (ends && !r.warranty_ends_on && !r.purchased_on) lines.push("That counts from the purchase date saved for the thing, so check that date is right.");
         if (r?.warranty_note) lines.push(`<span class="muted">${esc(r.warranty_note)}</span>`);
         const v = (x) => esc(x ?? "");
         const title = ends ? (left < 0 ? "Warranty ended" : `Covered until ${longDate(ends)}`) : bought ? `Bought ${longDate(bought)}` : "Warranty";
